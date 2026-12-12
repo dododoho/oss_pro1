@@ -68,10 +68,22 @@ class Player(pygame.sprite.Sprite):
             self.rect.x=self.rect.x-PLAYER_SPEED
         if keys[pygame.K_RIGHT]:
             self.rect.x=self.rect.x+PLAYER_SPEED
+        #플레이어 상하 이동 기능 추가
+        if keys[pygame.K_UP]:
+            self.rect.y=self.rect.y-PLAYER_SPEED
+        if keys[pygame.K_DOWN]:
+            self.rect.y=self.rect.y+PLAYER_SPEED
+
         if self.rect.left < 0:
             self.rect.left=0
         if self.rect.right >WIDTH:
             self.rect.right=WIDTH
+
+        #상하 이동 기능 추가에 따른 상하 경계 제한 추가
+        if self.rect.top < 0:
+            self.rect.top = 0
+        if self.rect.bottom > HEIGHT:
+            self.rect.bottom = HEIGHT
 
     def shoot(self):
         """플레이어 위쪽 가운데에서 출발하는 총알 하나를 만들어 돌려준다."""
