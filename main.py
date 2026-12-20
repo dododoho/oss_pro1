@@ -62,23 +62,36 @@ class Game:
         self.lives = START_LIVES
         self.game_over = False
 
+        #점수에 따른 난이도 증가를 위한 변수들 초기화
+        self.speed_level = 0 #현재 난이도 단계 (100점마다 1씩 증가)
+        self.speedup_until = 0 #'SPEED UP!' 문구 표시할 일시정지 종료 시각(ms)
+
+
     # ---------------- 입력 ----------------
     def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
-            elif event.type == SPAWN_ENEMY and not self.game_over:
+
+            elif event.type == SPAWN_ENEMY and not self.game_over and not self.is_speedup_paused():
                 enemy = Enemy()
+
+                #새로 생성되는 적의 기본 이동 속도에 현재 난이도를 더함
+                #난이도 1씩 증가할 때마다 적의 강하속도 1씩 증가
+                enemy.speed += self.speed_level
+
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
+
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
                  # TODO(F2): 스페이스 키를 누르면 self.player.shoot() 으로 총알을 만들어
                  #  self.bullets 와 self.all_sprites 두 그룹에 넣을 것. (게임 오버 중에는 쏘지 않게)
-                if event.key == pygame.K_SPACE and not self.game_over:
+                if event.key == pygame.K_SPACE and not self.game_over and not self.is_speedup_paused(): #'SPEED UP!'문구 표시 중 또한 총알 발사 제한
                     bullet = self.player.shoot()
                     self.bullets.add(bullet)
                     self.all_sprites.add(bullet)
@@ -100,8 +113,8 @@ class Game:
 
     # ---------------- 갱신 ----------------
     def update(self):
-        if self.game_over:
-            return  # 게임 오버면 화면(배경 포함)을 멈춤.
+        if self.game_over or self.is_speedup_paused():
+            return  # 게임 오버 또는 'SPEED UP!'문구 표시 중이면 화면(배경 포함)을 멈춤.
 
         self.background.update()
         if self.on_title:
@@ -133,6 +146,15 @@ class Game:
         # TODO(F4): 생명이 0 이하가 되면 self.end_game() 을 실행할 것.
         if self.lives <= 0:
             self.end_game()
+
+        #게임 오버가 아닌 경우에만 난이도 증가
+        if not self.game_over:
+
+            #현재 점수로 100단위 난이도 계산 (예: 0~99점은 0단계, 100~199점은 1단계 ...)
+            new_level = min(self.score // 100, 10) #100점마다 난이도를 1단계씩 증가시키되 최대 10단계로 제한
+            if new_level > self.speed_level:
+                self.speed_level = new_level
+                self.speedup_until = pygame.time.get_ticks() + 1500
 
 
 
@@ -167,6 +189,20 @@ class Game:
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft=(10, 10))
         if self.game_over:
             self.draw_game_over()
+
+        # 스피드업 연출 중에는 화면을 어둡게 표시
+        if self.is_speedup_paused():
+            self.screen.blit(self.dark_shade, (0, 0))
+
+            # 250ms마다 문구를 표시하거나 숨겨 깜빡임 효과를 구현
+            if pygame.time.get_ticks() // 250 % 2 == 0:
+                self.draw_text(
+                    "SPEED UP!",
+                    self.big_font,
+                    YELLOW,
+                    center=(WIDTH // 2, HEIGHT // 2)
+                )
+                
         pygame.display.flip()
 
     def draw_title(self):
@@ -203,6 +239,8 @@ class Game:
             self.step()
         pygame.quit()
 
+    def is_speedup_paused(self):
+            return pygame.time.get_ticks() < self.speedup_until
 
 if __name__ == "__main__":
     Game().run()
