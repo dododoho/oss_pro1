@@ -80,8 +80,8 @@ class Player(pygame.sprite.Sprite):
             self.rect.right=WIDTH
 
         #상하 이동 기능 추가에 따른 상하 경계 제한 추가
-        if self.rect.top < 0:
-            self.rect.top = 0
+        if self.rect.top < 80:
+            self.rect.top = 80
         if self.rect.bottom > HEIGHT:
             self.rect.bottom = HEIGHT
 
