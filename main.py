@@ -151,7 +151,7 @@ class Game:
         if not self.game_over:
 
             #현재 점수로 100단위 난이도 계산 (예: 0~99점은 0단계, 100~199점은 1단계 ...)
-            new_level = self.score // 100
+            new_level = min(self.score // 100, 10) #100점마다 난이도를 1단계씩 증가시키되 최대 10단계로 제한
             if new_level > self.speed_level:
                 self.speed_level = new_level
                 self.speedup_until = pygame.time.get_ticks() + 1500
